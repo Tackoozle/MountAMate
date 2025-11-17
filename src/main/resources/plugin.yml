@@ -2,7 +2,8 @@ name: MountAMate
 main: dev.tacker.mountAMate.MountAMate
 version: '${finalversion}'
 api-version: '${mcapi}'
-authors: [ "Tacker" ]
+authors: ["Tacker"]
+softdepend: ["WorldGuard"]
 
 commands:
   mountamate:

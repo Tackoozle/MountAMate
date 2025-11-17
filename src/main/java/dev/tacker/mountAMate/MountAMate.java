@@ -1,5 +1,13 @@
 package dev.tacker.mountAMate;
 
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
+import com.sk89q.worldedit.util.Location;
+import com.sk89q.worldguard.LocalPlayer;
+import com.sk89q.worldguard.WorldGuard;
+import com.sk89q.worldguard.bukkit.WorldGuardPlugin;
+import com.sk89q.worldguard.protection.flags.StateFlag;
+import com.sk89q.worldguard.protection.flags.registry.FlagConflictException;
+import com.sk89q.worldguard.protection.flags.registry.FlagRegistry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -25,6 +33,7 @@ import java.util.List;
 public final class MountAMate extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
 
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
+    private boolean useWorldGuard;
 
     @Override
     public void onEnable() {
@@ -38,6 +47,11 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
             cmd.setTabCompleter(this);
         }
 
+        if (getServer().getPluginManager().getPlugin("WorldGuard") != null) {
+            useWorldGuard = true;
+            MountFlag.register();
+        }
+
         getLogger().info("MountAMate enabled.");
     }
 
@@ -49,6 +63,7 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
     private void initConfig() {
         getConfig().addDefault("clickerIsRider", true);
         getConfig().addDefault("prefix", "<gold><bold>[MountAMate]</bold> <white>");
+        getConfig().addDefault("sendMessageOnWorldGuardDeny", true);
 
         for (Msg m : Msg.values()) {
             getConfig().addDefault(m.path(), m.def());
@@ -75,6 +90,12 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
 
         if (!clicker.hasPermission("mountamate.use"))
             return;
+
+        if (useWorldGuard && !MountFlag.isAllowed(clicker)) {
+            if (getConfig().getBoolean("sendMessageOnWorldGuardDeny", true))
+                clicker.sendMessage(msg(Msg.REGION_DENY));
+            return;
+        }
 
         boolean clickerIsRider = getConfig().getBoolean("clickerIsRider");
         Player rider = clickerIsRider ? clicker : clicked;
@@ -213,6 +234,7 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
         MOUNT_FAIL("messages.mountFail", "<red>Could not perform the mount."),
         MOUNT_SUCCESS_CARRIER("messages.mountSuccess.carrier", "<aqua><rider> is now on your shoulders! <gray>(Press Shift to dismount)</gray>"),
         MOUNT_SUCCESS_RIDER("messages.mountSuccess.rider", "<green>You are now on <carrier>'s shoulders! Press <white>Shift</white> to dismount."),
+        REGION_DENY("messages.regionDeny", "<red>You can't mount players in this region."),
         RELOAD("messages.reload", "<green>MountAMate config reloaded."),
         VERSION_LINE("messages.version.line", "<aqua>MountAMate version: <white><version>"),
         HELP_HEADER("messages.help.header", "<aqua>MountAMate Commands:"),
@@ -235,6 +257,28 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
 
         public String def() {
             return def;
+        }
+    }
+
+    public static class MountFlag {
+
+        public static StateFlag ALLOW_MOUNTAMATE;
+
+        public static void register() {
+            FlagRegistry registry = WorldGuard.getInstance().getFlagRegistry();
+            try {
+                StateFlag flag = new StateFlag("allow-mountamate", false);
+                registry.register(ALLOW_MOUNTAMATE);
+                ALLOW_MOUNTAMATE = flag;
+            } catch (FlagConflictException e) {
+                // already registered
+            }
+        }
+
+        public static boolean isAllowed(Player player) {
+            Location loc = BukkitAdapter.adapt(player.getLocation());
+            LocalPlayer lp = WorldGuardPlugin.inst().wrapPlayer(player);
+            return WorldGuard.getInstance().getPlatform().getRegionContainer().createQuery().getApplicableRegions(loc).testState(lp, ALLOW_MOUNTAMATE);
         }
     }
 }
