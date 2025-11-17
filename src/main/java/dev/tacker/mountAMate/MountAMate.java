@@ -5,12 +5,15 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -25,6 +28,7 @@ import java.util.List;
 public final class MountAMate extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
 
     private final MiniMessage miniMessage = MiniMessage.miniMessage();
+    private final Component armorStandName = Component.text("MountAMate_ArmorStand");
 
     @Override
     public void onEnable() {
@@ -66,6 +70,10 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
         if (!event.getHand().equals(EquipmentSlot.HAND))
             return;
 
+        //ignore citizens
+        if (event.getRightClicked().hasMetadata("NPC"))
+            return;
+
         Player clicker = event.getPlayer();
         Player clicked = (Player) event.getRightClicked();
 
@@ -81,9 +89,9 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
             return;
         }
 
-        if (rider.isInsideVehicle()) {
+        /*if (rider.isInsideVehicle()) {
             rider.leaveVehicle();
-        }
+        }*/
 
         if (!carrier.getPassengers().isEmpty()) {
             clicker.sendMessage(msg(Msg.CARRIER_BUSY, Placeholder.unparsed("carrier", carrier.getName())));
@@ -95,36 +103,81 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
             return;
         }
 
-        boolean ok = carrier.addPassenger(rider);
-        if (ok) {
+        ArmorStand armorStand = (ArmorStand) carrier.getWorld().spawnEntity(carrier.getLocation(), EntityType.ARMOR_STAND);
+        //armorStand.setMarker(true);
+        armorStand.setInvisible(false);
+        armorStand.setInvulnerable(true);
+        armorStand.setPersistent(false);
+        armorStand.setCustomNameVisible(false);
+        armorStand.setGravity(false);
+        armorStand.getAttribute(Attribute.SCALE).setBaseValue(0.3);
+        armorStand.customName(armorStandName);
+
+        if (carrier.addPassenger(armorStand) && armorStand.addPassenger(rider)) {
             event.setCancelled(true);
             carrier.sendMessage(msg(Msg.MOUNT_SUCCESS_CARRIER, Placeholder.unparsed("rider", rider.getName())));
             rider.sendMessage(msg(Msg.MOUNT_SUCCESS_RIDER, Placeholder.unparsed("carrier", carrier.getName())));
         } else {
+            armorStand.remove();
             clicker.sendMessage(msg(Msg.MOUNT_FAIL));
         }
     }
 
     @EventHandler
     public void onPlayerToggleSneak(PlayerToggleSneakEvent event) {
+        /*Player player = event.getPlayer();
+        if (!event.isSneaking())
+            return;
+
+        //player is rider
+        Entity vehicle = player.getVehicle();
+        if (vehicle instanceof ArmorStand ve && vehicle.customName() != null && vehicle.customName().equals(armorStandName)) {
+            if (vehicle.getVehicle() instanceof Player carrier) {
+                player.leaveVehicle();
+                vehicle.remove();
+                carrier.sendMessage(msg(Msg.EJECTED_CARRIER, Placeholder.unparsed("rider", player.getName())));
+                player.sendMessage(msg(Msg.EJECTED_RIDER, Placeholder.unparsed("carrier", carrier.getName())));
+            }
+        }
+
+        //player is carrier
+        if (!player.getPassengers().isEmpty()) {
+            if (player.getPassengers().getFirst() instanceof ArmorStand armorStand
+                && armorStand.customName() != null && armorStand.customName().equals(armorStandName)) {
+                if (armorStand.getPassengers().getFirst() != null && armorStand.getPassengers().getFirst() instanceof Player rider) {
+                    player.sendMessage("ejected: " + rider.getName());
+                    rider.sendMessage("ejected by: " + player.getName());
+                    armorStand.remove();
+                }
+            }
+        }*/
         Player player = event.getPlayer();
         if (!event.isSneaking())
             return;
 
-        if (player.getPassengers().isEmpty())
+        // ░░░ PLAYER ALS CARRIER ░░░
+        if (!player.getPassengers().isEmpty()) {
+            // Entferne Rider und ArmorStand
+            for (Entity passenger : player.getPassengers()) {
+                if (passenger instanceof ArmorStand && passenger.customName().equals(armorStandName)) {
+                    for (Entity e : passenger.getPassengers()) {
+                        if (e instanceof Player rider) {
+                            rider.leaveVehicle();
+                        }
+                    }
+                    passenger.remove();
+                }
+            }
             return;
+        }
 
-        Entity entity = player.getPassengers().getFirst();
-        if (!(entity instanceof Player passenger))
-            return;
-
-        if (!passenger.isInsideVehicle())
-            return;
-
-        passenger.leaveVehicle();
-        player.sendMessage(msg(Msg.EJECTED_CARRIER, Placeholder.unparsed("rider", passenger.getName())));
-        passenger.sendMessage(msg(Msg.EJECTED_RIDER, Placeholder.unparsed("carrier", player.getName())));
-
+        // ░░░ PLAYER ALS RIDER ░░░
+        Entity vehicle = player.getVehicle();
+        if (vehicle instanceof ArmorStand && vehicle.customName().equals(armorStandName)) {
+            Player carrier = (Player) vehicle.getVehicle(); // Der echte Carrier sitzt unter diesem Stand
+            player.leaveVehicle();
+            vehicle.remove();
+        }
     }
 
     private boolean isInPassengerTree(Entity root, Entity target) {
