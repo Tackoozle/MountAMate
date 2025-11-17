@@ -66,6 +66,10 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
         if (!event.getHand().equals(EquipmentSlot.HAND))
             return;
 
+        //ignore citizens
+        if (event.getRightClicked().hasMetadata("NPC"))
+            return;
+
         Player clicker = event.getPlayer();
         Player clicked = (Player) event.getRightClicked();
 
@@ -122,9 +126,6 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
             return;
 
         passenger.leaveVehicle();
-        player.sendMessage(msg(Msg.EJECTED_CARRIER, Placeholder.unparsed("rider", passenger.getName())));
-        passenger.sendMessage(msg(Msg.EJECTED_RIDER, Placeholder.unparsed("carrier", player.getName())));
-
     }
 
     private boolean isInPassengerTree(Entity root, Entity target) {
@@ -212,8 +213,6 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
         MOUNT_FAIL("messages.mountFail", "<red>Could not perform the mount."),
         MOUNT_SUCCESS_CARRIER("messages.mountSuccess.carrier", "<aqua><rider> is now on your shoulders! <gray>(Press Shift to dismount)</gray>"),
         MOUNT_SUCCESS_RIDER("messages.mountSuccess.rider", "<green>You are now on <carrier>'s shoulders! Press <white>Shift</white> to dismount."),
-        EJECTED_CARRIER("messages.eject.carrier", "<yellow>You have <rider> ejected."),
-        EJECTED_RIDER("messages.eject.rider", "<yellow><carrier> has ejected you."),
         RELOAD("messages.reload", "<green>MountAMate config reloaded."),
         VERSION_LINE("messages.version.line", "<aqua>MountAMate version: <white><version>"),
         HELP_HEADER("messages.help.header", "<aqua>MountAMate Commands:"),

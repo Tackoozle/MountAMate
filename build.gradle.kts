@@ -21,7 +21,7 @@ dependencies {
 }
 
 group = "dev.tacker"
-version = "1.1"
+version = "1.2"
 var mcapi = "1.21.10"
 description = "MountAMate"
 
