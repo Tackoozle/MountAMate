@@ -47,12 +47,17 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
             cmd.setTabCompleter(this);
         }
 
-        if (getServer().getPluginManager().getPlugin("WorldGuard") != null) {
-            useWorldGuard = true;
-            MountFlag.register();
-        }
 
         getLogger().info("MountAMate enabled.");
+    }
+
+    @Override
+    public void onLoad() {
+        if (getServer().getPluginManager().getPlugin("WorldGuard") != null) {
+            useWorldGuard = true;
+            getLogger().info("Hooking into WorldGuard...");
+            MountFlag.register();
+        }
     }
 
     @Override
@@ -268,7 +273,7 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
             FlagRegistry registry = WorldGuard.getInstance().getFlagRegistry();
             try {
                 StateFlag flag = new StateFlag("allow-mountamate", false);
-                registry.register(ALLOW_MOUNTAMATE);
+                registry.register(flag);
                 ALLOW_MOUNTAMATE = flag;
             } catch (FlagConflictException e) {
                 // already registered
