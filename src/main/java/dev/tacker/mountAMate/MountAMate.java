@@ -5,6 +5,7 @@ import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.bukkit.WorldGuardPlugin;
+import com.sk89q.worldguard.protection.flags.Flag;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.flags.registry.FlagConflictException;
 import com.sk89q.worldguard.protection.flags.registry.FlagRegistry;
@@ -54,9 +55,8 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
     @Override
     public void onLoad() {
         if (getServer().getPluginManager().getPlugin("WorldGuard") != null) {
-            useWorldGuard = true;
             getLogger().info("Hooking into WorldGuard...");
-            MountFlag.register();
+            useWorldGuard = MountFlag.register(this);
         }
     }
 
@@ -93,7 +93,7 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
         Player clicker = event.getPlayer();
         Player clicked = (Player) event.getRightClicked();
 
-        if (!clicker.hasPermission("mountamate.use"))
+        if (!clicker.hasPermission("mountamate.use") || !clicked.hasPermission("mountamate.use"))
             return;
 
         if (useWorldGuard && !MountFlag.isAllowed(clicker)) {
@@ -117,6 +117,11 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
 
         if (!carrier.getPassengers().isEmpty()) {
             clicker.sendMessage(msg(Msg.CARRIER_BUSY, Placeholder.unparsed("carrier", carrier.getName())));
+            return;
+        }
+
+        if (!rider.getPassengers().isEmpty()) {
+            clicker.sendMessage(msg(Msg.RIDER_BUSY, Placeholder.unparsed("rider", rider.getName())));
             return;
         }
 
@@ -235,6 +240,7 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
     public enum Msg {
         NO_SELF("messages.noSelf", "<red>You can't carry yourself!"),
         CARRIER_BUSY("messages.carrierBusy", "<yellow><carrier> is already carrying someone."),
+        RIDER_BUSY("messages.riderBusy", "<yellow><rider> is already carrying someone and can't be mounted."),
         LOOP("messages.loop", "<red>That would create a passenger loop."),
         MOUNT_FAIL("messages.mountFail", "<red>Could not perform the mount."),
         MOUNT_SUCCESS_CARRIER("messages.mountSuccess.carrier", "<aqua><rider> is now on your shoulders! <gray>(Press Shift to dismount)</gray>"),
@@ -269,14 +275,23 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
 
         public static StateFlag ALLOW_MOUNTAMATE;
 
-        public static void register() {
+        public static boolean register(JavaPlugin plugin) {
             FlagRegistry registry = WorldGuard.getInstance().getFlagRegistry();
             try {
                 StateFlag flag = new StateFlag("allow-mountamate", false);
                 registry.register(flag);
                 ALLOW_MOUNTAMATE = flag;
+                return true;
             } catch (FlagConflictException e) {
-                // already registered
+                // Already registered, e.g. left over from a previous /reload. Reuse the
+                // existing flag instead of leaving ALLOW_MOUNTAMATE null.
+                Flag<?> existing = registry.get("allow-mountamate");
+                if (existing instanceof StateFlag stateFlag) {
+                    ALLOW_MOUNTAMATE = stateFlag;
+                    return true;
+                }
+                plugin.getLogger().warning("Could not register WorldGuard flag 'allow-mountamate': " + e.getMessage());
+                return false;
             }
         }
 

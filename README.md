@@ -24,6 +24,7 @@ prefix: '<gold><bold>[MountAMate]</bold> <white>'
 messages:
   noSelf: '<red>You can\'t carry yourself!'
   carrierBusy: '<yellow><carrier> is already carrying someone.'
+  riderBusy: '<yellow><rider> is already carrying someone and can''t be mounted.'
   loop: '<red>That would create a passenger loop.'
   mountFail: '<red>Could not perform the mount.'
   mountSuccess:
