@@ -1,8 +1,9 @@
 plugins {
     `java-library`
     `maven-publish`
-    id("io.papermc.paperweight.userdev") version "2.0.0-beta.18"
 }
+
+val minecraftVersion = "26.3"
 
 repositories {
     mavenCentral()
@@ -12,46 +13,37 @@ repositories {
     }
 
     maven {
-        url = uri("https://repo.codemc.org/repository/maven-public/")
-    }
-
-    maven {
         url = uri("https://maven.enginehub.org/repo/")
     }
 }
 
 dependencies {
-    paperweight.paperDevBundle("1.21.10-R0.1-SNAPSHOT")
-    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.9")
-    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.2.0")
+    compileOnly("io.papermc.paper:paper-api:$minecraftVersion.build.277-stable")
+    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.22")
+    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.4.6")
 }
 
 group = "dev.tacker"
-version = "1.5"
-var mcapi = "1.21.10"
+version = "1.6"
 description = "MountAMate"
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
     withJavadocJar()
     withSourcesJar()
 }
 
 tasks {
-    assemble {
-        dependsOn(reobfJar)
-    }
-
     compileJava {
         options.encoding = Charsets.UTF_8.name()
-        options.release.set(21)
+        options.release.set(25)
     }
 
     compileTestJava {
         options.encoding = Charsets.UTF_8.name()
-        options.release.set(21)
+        options.release.set(25)
     }
 
     test {
@@ -66,15 +58,13 @@ tasks {
     }
 
     processResources {
-        val username = providers.systemProperty("user.name").get()
-        var versionString = project.version
-        inputs.property("finalversion", versionString)
+        val metadata = mapOf(
+            "finalversion" to "${project.version} ($minecraftVersion)",
+            "mcapi" to minecraftVersion
+        )
+        inputs.properties(metadata)
         filesMatching("plugin.yml") {
-            versionString = "${project.version} (${mcapi})"
-            expand(
-                "finalversion" to versionString,
-                "mcapi" to mcapi
-            )
+            expand(metadata)
         }
     }
 
