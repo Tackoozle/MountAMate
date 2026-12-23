@@ -100,8 +100,8 @@ Set `sendMessageOnWorldGuardDeny` to `false` to hide the denial message.
 | `/mountamate accept` | Accepts the pending incoming ride request. | Both players need `mountamate.use` to mount |
 | `/mountamate deny` | Declines the pending incoming ride request. | All players |
 | `/mountamate toggle` | Toggles your personal mounting preference. | All players |
-| `/mountamate version` | Displays the currently loaded plugin version. | `mountamate.admin` to run + optional `mountamate.version` for tab completion |
-| `/mountamate reload` | Reloads `config.yml`. | `mountamate.admin` to run + optional `mountamate.reload` for tab completion |
+| `/mountamate version` | Displays the currently loaded plugin version. | `mountamate.admin` |
+| `/mountamate reload` | Reloads `config.yml`. | `mountamate.admin` |
 
 ## Support & contribution
 Contributions, bug reports, and feature requests are welcome! Fork the repository, create a branch for your changes, and open a pull request.

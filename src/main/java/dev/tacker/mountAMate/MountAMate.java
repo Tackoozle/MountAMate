@@ -437,10 +437,12 @@ public final class MountAMate extends JavaPlugin implements Listener, CommandExe
                     if (subcommand.startsWith(start)) out.add(subcommand);
                 }
             }
-            if (sender.hasPermission("mountamate.version") && "version".startsWith(start))
-                out.add("version");
-            if (sender.hasPermission("mountamate.reload") && "reload".startsWith(start))
-                out.add("reload");
+            if (sender.hasPermission("mountamate.admin")) {
+                if ("version".startsWith(start))
+                    out.add("version");
+                if ("reload".startsWith(start))
+                    out.add("reload");
+            }
         }
         return out;
     }

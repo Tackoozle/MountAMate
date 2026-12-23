@@ -24,7 +24,7 @@ dependencies {
 }
 
 group = "dev.tacker"
-version = "1.6"
+version = "1.7"
 description = "MountAMate"
 
 java {
